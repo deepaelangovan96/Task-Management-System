@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">{{ today.strftime('%A, %B %d') }}</span>
+        <h1>Your dashboard</h1>
+        <p class="text-muted mb-0">A focused view of everything you have in motion.</p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('add_task') }}">＋ New task</a>
+</div>
+
+{% if overdue_tasks %}
+    <div class="alert alert-overdue d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+        <div>
+            <strong>{{ overdue_tasks|length }} overdue {{ 'task' if overdue_tasks|length == 1 else 'tasks' }}</strong>
+            <span class="ms-1">need your attention.</span>
+        </div>
+        <a href="{{ url_for('dashboard', when='overdue') }}">Review overdue tasks <span aria-hidden="true">→</span></a>
+    </div>
+{% endif %}
+
+<section class="stats-grid" aria-label="Task summary">
+    <article class="stat-card stat-total">
+        <div class="stat-label">All tasks</div><div class="stat-value">{{ total }}</div>
+        <div class="stat-caption">Across your workspace</div>
+    </article>
+    <article class="stat-card stat-pending">
+        <div class="stat-label">Pending</div><div class="stat-value">{{ pending }}</div>
+        <div class="stat-caption">Ready when you are</div>
+    </article>
+    <article class="stat-card stat-progress">
+        <div class="stat-label">In progress</div><div class="stat-value">{{ in_progress }}</div>
+        <div class="stat-caption">Currently underway</div>
+    </article>
+    <article class="stat-card stat-complete">
+        <div class="stat-label">Completed</div><div class="stat-value">{{ completed }}</div>
+        <div class="stat-caption">Nice work</div>
+    </article>
+</section>
+
+<div class="overview-grid">
+    <section class="panel progress-panel">
+        <div class="panel-heading">
+            <div><span class="eyebrow">YOUR MOMENTUM</span><h2>Completion progress</h2></div>
+            <strong class="progress-number">{{ progress }}%</strong>
+        </div>
+        <div class="progress progress-track" role="progressbar" aria-label="Task completion"
+             aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ progress }}%"></div>
+        </div>
+        <p class="text-muted small mb-0">{{ completed }} of {{ total }} tasks completed</p>
+    </section>
+    <section class="panel schedule-panel">
+        <span class="eyebrow">ON YOUR RADAR</span>
+        <div class="schedule-links">
+            <a href="{{ url_for('dashboard', when='today') }}">
+                <span><span class="schedule-dot dot-today"></span>Due today</span><strong>{{ today_count }}</strong>
+            </a>
+            <a href="{{ url_for('dashboard', when='upcoming') }}">
+                <span><span class="schedule-dot dot-upcoming"></span>Next 7 days</span><strong>{{ upcoming_count }}</strong>
+            </a>
+            <a href="{{ url_for('dashboard', when='overdue') }}">
+                <span><span class="schedule-dot dot-overdue"></span>Overdue</span><strong>{{ overdue_tasks|length }}</strong>
+            </a>
+        </div>
+    </section>
+</div>
+
+<section class="panel task-panel">
+    <div class="task-panel-heading">
+        <div>
+            <span class="eyebrow">YOUR WORKSPACE</span>
+            <h2>{% if when_filter == 'today' %}Due today{% elif when_filter == 'upcoming' %}Coming up{% elif when_filter == 'overdue' %}Overdue tasks{% else %}All tasks{% endif %}</h2>
+        </div>
+        <a class="text-link" href="{{ url_for('dashboard') }}">Clear filters</a>
+    </div>
+
+    <form class="filter-form" method="get" action="{{ url_for('dashboard') }}">
+        <label class="visually-hidden" for="search">Search task titles</label>
+        <input class="form-control search-input" id="search" name="q" type="search"
+               value="{{ search }}" placeholder="Search task titles…">
+        <label class="visually-hidden" for="status">Filter by status</label>
+        <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            {% for status in ('Pending', 'In Progress', 'Completed') %}
+                <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>{{ status }}</option>
+            {% endfor %}
+        </select>
+        <label class="visually-hidden" for="priority">Filter by priority</label>
+        <select class="form-select" id="priority" name="priority">
+            <option value="">All priorities</option>
+            {% for priority in ('High', 'Medium', 'Low') %}
+                <option value="{{ priority }}" {% if priority_filter == priority %}selected{% endif %}>{{ priority }}</option>
+            {% endfor %}
+        </select>
+        <label class="visually-hidden" for="sort">Sort tasks</label>
+        <select class="form-select" id="sort" name="sort">
+            <option value="created" {% if sort_by == 'created' %}selected{% endif %}>Recently added</option>
+            <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due date</option>
+        </select>
+        {% if when_filter %}<input type="hidden" name="when" value="{{ when_filter }}">{% endif %}
+        <button class="btn btn-outline-primary" type="submit">Apply</button>
+    </form>
+
+    {% if tasks %}
+        <div class="table-responsive">
+            <table class="table task-table align-middle mb-0">
+                <thead><tr><th scope="col">Task</th><th scope="col">Priority</th><th scope="col">Due date</th><th scope="col">Status</th><th scope="col">Created</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    {% for task in tasks %}
+                        {% set row_priority = task.priority if task.priority in ('Low', 'Medium', 'High') else 'Medium' %}
+                        {% set row_status = task.status if task.status in ('Pending', 'In Progress', 'Completed') else 'Pending' %}
+                        {% set is_overdue = task.due_date and task.due_date < today and row_status != 'Completed' %}
+                        <tr class="{% if is_overdue %}overdue-row{% endif %}">
+                            <td class="task-title-cell">
+                                <span class="task-title">{{ task.title }}</span>
+                                {% if task.description %}<span class="task-description">{{ task.description }}</span>{% endif %}
+                            </td>
+                            <td><span class="badge priority-{{ row_priority|lower }}">{{ row_priority }}</span></td>
+                            <td>
+                                {% if task.due_date %}
+                                    <span>{{ task.due_date.strftime('%b %d, %Y') }}</span>
+                                    {% if is_overdue %}<span class="overdue-label">Overdue</span>{% endif %}
+                                {% else %}<span class="text-muted">No date</span>{% endif %}
+                            </td>
+                            <td><span class="badge status-{{ row_status|lower|replace(' ', '-') }}">{{ row_status }}</span></td>
+                            <td class="text-muted">{% if task.created_at %}{{ task.created_at.strftime('%b %d, %Y') }}{% else %}—{% endif %}</td>
+                            <td class="actions-cell">
+                                <a class="btn btn-sm btn-outline-primary" href="{{ url_for('edit_task', task_id=task.id) }}">Edit</a>
+                                <form method="post" action="{{ url_for('delete_task', task_id=task.id) }}"
+                                      data-confirm="Delete ‘{{ task.title }}’? This cannot be undone.">
+                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">✓</div>
+            <h3>{% if search or status_filter or priority_filter or when_filter %}No matching tasks{% else %}Nothing on your list yet{% endif %}</h3>
+            <p>{% if search or status_filter or priority_filter or when_filter %}Try changing your search or filters.{% else %}Add your first task and make a plan that feels manageable.{% endif %}</p>
+            {% if search or status_filter or priority_filter or when_filter %}
+                <a class="btn btn-outline-primary" href="{{ url_for('dashboard') }}">Clear filters</a>
+            {% else %}
+                <a class="btn btn-primary" href="{{ url_for('add_task') }}">Create your first task</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

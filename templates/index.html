@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Plan your work{% endblock %}
+{% block content %}
+<section class="welcome-panel">
+    <div class="welcome-copy">
+        <span class="eyebrow">A CLEARER WAY TO WORK</span>
+        <h1>Make room for<br><span>what matters.</span></h1>
+        <p>Organize your work, stay ahead of deadlines, and see your progress at a glance.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-lg" href="{{ url_for('register') }}">Get started</a>
+            <a class="btn btn-outline-secondary btn-lg" href="{{ url_for('login') }}">I already have an account</a>
+        </div>
+    </div>
+    <div class="welcome-art" aria-hidden="true">
+        <div class="art-card art-card-back"></div>
+        <div class="art-card art-card-front">
+            <span class="art-check">✓</span>
+            <div class="art-line art-line-long"></div>
+            <div class="art-line art-line-short"></div>
+            <div class="art-progress"><span></span></div>
+            <div class="art-date">A little progress, every day</div>
+        </div>
+    </div>
+</section>
+{% endblock %}

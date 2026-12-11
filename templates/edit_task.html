@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Edit task{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <div><span class="eyebrow">UPDATE YOUR PLAN</span><h1>Edit task</h1><p class="text-muted mb-0">Make changes to “{{ task.title }}”.</p></div>
+</div>
+<section class="panel form-panel">
+    <form method="post">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-3">
+            <label class="form-label" for="title">Task title</label>
+            <input class="form-control" id="title" name="title" type="text" maxlength="200"
+                   value="{{ task.title }}" required autofocus>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="description">Description <span class="optional-label">Optional</span></label>
+            <textarea class="form-control" id="description" name="description" rows="5" maxlength="5000">{{ task.description or '' }}</textarea>
+        </div>
+        <div class="form-row">
+            <div class="mb-3">
+                <label class="form-label" for="priority">Priority</label>
+                <select class="form-select" id="priority" name="priority">
+                    {% for priority in ('Low', 'Medium', 'High') %}
+                        <option value="{{ priority }}" {% if task.priority == priority %}selected{% endif %}>{{ priority }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="status">Status</label>
+                <select class="form-select" id="status" name="status">
+                    {% for status in ('Pending', 'In Progress', 'Completed') %}
+                        <option value="{{ status }}" {% if task.status == status %}selected{% endif %}>{{ status }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="due_date">Due date <span class="optional-label">Optional</span></label>
+                <input class="form-control" id="due_date" name="due_date" type="date"
+                       value="{{ task.due_date.isoformat() if task.due_date else '' }}">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit">Save changes</button>
+            <a class="btn btn-light" href="{{ url_for('dashboard') }}">Cancel</a>
+        </div>
+    </form>
+</section>
+{% endblock %}
